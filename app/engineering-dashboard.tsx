@@ -95,14 +95,14 @@ export default function EngineeringDashboard() {
     <header className="topbar">
       <div className="brand-mark" aria-hidden="true">RI</div>
       <div className="brand-copy"><strong>Relatório de Inspeção</strong><span>Engenharia & Qualidade</span></div>
-      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a><a className="active" href="/inspecoes">Indicadores</a><a href="/novo-relatorio">Novo relatório</a><a href="/relatorios">Banco de Relatórios</a></nav>
+      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a><a className="active" href="/inspecoes">Indicadores</a><a href="/nova-inspecao">Novo relatório</a><a href="/relatorios">Banco de Relatórios</a></nav>
       <div className="privacy-note"><span className="status-dot" /> Base sincronizada e protegida</div>
     </header>
 
     <div className="dashboard-page">
       <div className="dashboard-commandbar">
         <label><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar relatório, projeto ou responsável..." aria-label="Pesquisar relatórios" /></label>
-        <a href="/relatorios">▤ Consultar banco</a><a className="primary" href="/novo-relatorio">＋ Novo relatório</a>
+        <a href="/relatorios">▤ Consultar banco</a><a className="primary" href="/nova-inspecao">＋ Novo relatório</a>
       </div>
       <section className="executive-hero">
         <div className="executive-hero-copy"><span>▧ &nbsp; ENGENHARIA 360° · COCKPIT GERENCIAL</span><h1>Visão Executiva das Inspeções</h1><p>Prioridades, riscos e decisões técnicas consolidadas a partir dos relatórios de inspeção, classificações e ocorrências registradas.</p>

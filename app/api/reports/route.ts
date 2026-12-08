@@ -10,6 +10,7 @@ type ReservePayload = {
   issuerRole: string;
   year: number;
   manualSequence?: string;
+  requestId?: string;
   metadata: Record<string, unknown>;
 };
 
@@ -53,6 +54,17 @@ export async function POST(request: Request) {const fieldDenied=await fieldApiGu
   if (!Number.isInteger(body.year) || body.year < 2000 || body.year > 2100 || !/^[A-Z0-9]{1,12}$/.test(body.issuerKey)) {
     return Response.json({ error: "Emissor ou ano inválido." }, { status: 400 });
   }
+  // Nova tentativa da mesma emissão (ex.: após limite de espera): devolve o número já reservado em vez de gastar outro.
+  const requestId = typeof body.requestId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId) ? body.requestId.toLowerCase() : null;
+  if (requestId) {
+    const previous = await contractDb().prepare('SELECT report_number,status,issuer_key,year FROM reports WHERE id=?').bind(requestId).first<{ report_number: string; status: string; issuer_key: string; year: number }>();
+    if (previous) {
+      if (previous.status === 'completed') return Response.json({ error: `Este relatório já foi emitido como ${previous.report_number}. Confira o Banco de Relatórios.` }, { status: 409 });
+      if (previous.issuer_key !== body.issuerKey || Number(previous.year) !== body.year) return Response.json({ error: 'Emissor alterado após a reserva. Atualize a página e gere novamente.' }, { status: 409 });
+      await contractDb().prepare('UPDATE reports SET metadata_json=? WHERE id=?').bind(JSON.stringify(body.metadata), requestId).run();
+      return Response.json({ id: requestId, reportNumber: previous.report_number, reused: true });
+    }
+  }
   let manual: number | null;
   try { manual = parseManualSequence(body.manualSequence); }
   catch (error) { return Response.json({ error: (error as Error).message }, { status: 400 }); }
@@ -61,7 +73,7 @@ export async function POST(request: Request) {const fieldDenied=await fieldApiGu
     if (taken) return Response.json({ error: 'Este número já está em uso para este emissor e ano. Escolha outro.' }, { status: 409 });
   }
 
-  const id = crypto.randomUUID();
+  const id = requestId ?? crypto.randomUUID();
   const yearShort = String(body.year).slice(-2);
   const metadata = body.metadata as { cabecalho?: Record<string, string> };
   const header = metadata.cabecalho ?? {};

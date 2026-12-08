@@ -8,6 +8,9 @@ import { generatePdf } from "./generate-pdf";
 import type { ReportData, Revision, Situation } from "./report-types";
 import { lsOptions as s11dLS, projectAreas as s11dAreas, projectNames as s11dProjects, projectPhases, reportIssuers } from "./project-options";
 import { deleteDraft, getDraft, putDraft, putQueue } from "./offline-store";
+import { reportStep } from './report-timeout';
+import { previousEngineeringDraft } from './report-draft-session';
+import { normalizeEngineeringReport } from './report-normalize';
 import { parseManualSequence } from './manual-sequence';
 
 const steps = [
@@ -171,7 +174,10 @@ export default function ReportApp() {
   const projectAreas=isS11D?s11dAreas:[{code:'GERAL',label:'Área do contrato',subareas:[{code:'GERAL',label:'Geral'}]}];
 
   const [activeStep, setActiveStep] = useState(0);
-  const [data, setData] = useState<ReportData>(()=>isS11D?initialData:{...initialData,cabecalho:{...initialData.cabecalho,areaProjeto:"Área do contrato",subarea:"Geral",nomeProjeto:"",pepLs:""}});
+  const freshData = useMemo<ReportData>(()=>isS11D?initialData:{...initialData,cabecalho:{...initialData.cabecalho,areaProjeto:"Área do contrato",subarea:"Geral",nomeProjeto:"",pepLs:""}},[isS11D]);
+  const [data, setData] = useState<ReportData>(freshData);
+  const reservationKeyRef = useRef<{ id: string; issuer: string } | null>(null);
+  const [previousDraft, setPreviousDraft] = useState<EngineeringDraft|null>(null);
   const [classificationOther, setClassificationOther] = useState("");
   const [activityOther, setActivityOther] = useState("");
   const [classificationChoice, setClassificationChoice] = useState("INTERNO");
@@ -180,39 +186,56 @@ export default function ReportApp() {
   const [message, setMessage] = useState<{ type: "error" | "success" | "info"; text: string } | null>(null);
   const [downloads, setDownloads] = useState<{ docx?: { url: string; name: string }; pdf?: { url: string; name: string } }>({});
   const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    // Back/forward navigation must not revive an old editor or its busy state.
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const [draftSaved, setDraftSaved] = useState("");
   const [queuedOffline, setQueuedOffline] = useState(false);
   const [syncedOffline, setSyncedOffline] = useState(false);
 
   useEffect(() => {
-    void getDraft<EngineeringDraft>('engineering-active').then((draft) => {
-      if (draft) {
-        const restored = {
-          ...draft.data,
-          situacoes: draft.data.situacoes.map((situation) => ({ ...situation, fotos: situation.fotos.map((photo) => ({ ...photo, preview: URL.createObjectURL(photo.file) })) })),
-        };
-        setData(restored);
-        setActiveStep(draft.activeStep);
-        setClassificationOther(draft.classificationOther);
-        setActivityOther(draft.activityOther);
-        setClassificationChoice(draft.classificationChoice);
-        setActivityChoice(draft.activityChoice);
-        setDraftSaved(draft.savedAt);
-        setMessage({ type: 'info', text: 'Rascunho recuperado deste aparelho.' });
-      }
+    let active = true;
+    void previousEngineeringDraft<EngineeringDraft>(getDraft, putDraft).then(draft => {
+      if (!active) return;
+      setPreviousDraft(draft ?? null);
       setDraftReady(true);
-    }).catch(() => setDraftReady(true));
+    }).catch(() => {
+      if (active) setMessage({type:'error',text:'Não foi possível preservar o rascunho anterior. O salvamento automático foi pausado para não substituí-lo. Reabra a página antes de preencher.'});
+    });
+    return () => { active = false; };
   }, []);
 
+  const restorePreviousDraft = () => {
+    if (!previousDraft || data !== freshData) return;
+    try {
+      const compatible = normalizeEngineeringReport(previousDraft.data, initialData);
+      const restored = {...compatible,situacoes:compatible.situacoes.map(situation=>({...situation,fotos:situation.fotos.map(photo=>({...photo,preview:URL.createObjectURL(photo.file)}))}))};
+      setData(restored);
+      setActiveStep(Math.min(8,Math.max(0,previousDraft.activeStep || 0)));
+      setClassificationOther(previousDraft.classificationOther ?? '');
+      setActivityOther(previousDraft.activityOther ?? '');
+      setClassificationChoice(previousDraft.classificationChoice ?? compatible.cabecalho.classificacao);
+      setActivityChoice(previousDraft.activityChoice ?? compatible.identificacao.tipoAtividade);
+      setDraftSaved(previousDraft.savedAt);
+      setMessage({type:'info',text:'Rascunho anterior recuperado por sua solicitação.'});
+    } catch {
+      setMessage({type:'error',text:'Não foi possível abrir o rascunho anterior. Ele continua preservado neste aparelho.'});
+    }
+  };
+
   useEffect(() => {
-    if (!draftReady || queuedOffline) return;
+    if (!draftReady || queuedOffline || data === freshData) return;
     const timer = window.setTimeout(() => {
       const savedAt = new Date().toISOString();
       const storedData = { ...data, situacoes: data.situacoes.map((situation) => ({ ...situation, fotos: situation.fotos.map((photo) => ({ ...photo, preview: '' })) })) };
       void putDraft<EngineeringDraft>('engineering-active', { data: storedData, activeStep, classificationOther, activityOther, classificationChoice, activityChoice, savedAt }).then(() => setDraftSaved(savedAt));
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [data, activeStep, classificationOther, activityOther, classificationChoice, activityChoice, draftReady, queuedOffline]);
+  }, [data, activeStep, classificationOther, activityOther, classificationChoice, activityChoice, draftReady, queuedOffline, freshData]);
 
   useEffect(() => {
     const completed = () => {
@@ -267,12 +290,15 @@ export default function ReportApp() {
     return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
   };
 
-  const normalizedData = () => ({
-    ...data,
-    cabecalho: { ...data.cabecalho, classificacao: classificationChoice === "Outro" ? classificationOther.trim() : classificationChoice },
-    revisoes: data.revisoes.map((revision) => ({ ...revision, data: formatDate(revision.data) })),
-    identificacao: { ...data.identificacao, data: formatDate(data.identificacao.data), tipoAtividade: activityChoice === "Outro" ? activityOther.trim() : activityChoice },
-  });
+  const normalizedData = () => {
+    const compatible = normalizeEngineeringReport(data, initialData);
+    return {
+      ...compatible,
+      cabecalho: { ...compatible.cabecalho, classificacao: classificationChoice === "Outro" ? classificationOther.trim() : classificationChoice },
+      revisoes: compatible.revisoes.map(revision => ({ ...revision, data: formatDate(revision.data) })),
+      identificacao: { ...compatible.identificacao, data: formatDate(compatible.identificacao.data), tipoAtividade: activityChoice === "Outro" ? activityOther.trim() : activityChoice },
+    };
+  };
 
   const validate = () => {
     const report = normalizedData();
@@ -304,16 +330,17 @@ export default function ReportApp() {
   };
 
   const generate = async () => {
-    const errors = validate();
-    if (errors.length) {
-      setMessage({ type: "error", text: `Preencha os campos obrigatórios: ${errors.join(", ")}.` });
-      return;
-    }
+    if (generating || queuedOffline) return;
     setGenerating(true);
-    setMessage({ type: "info", text: "Montando o relatório com o template oficial…" });
-    Object.values(downloads).forEach((item) => item && URL.revokeObjectURL(item.url));
-    setDownloads({});
     try {
+      const errors = validate();
+      if (errors.length) {
+        setMessage({ type: "error", text: `Preencha os campos obrigatórios: ${errors.join(", ")}. Use “Revisar do início” para corrigir; seu rascunho está preservado.` });
+        return;
+      }
+      setMessage({ type: "info", text: "Montando o relatório com o template oficial…" });
+      Object.values(downloads).forEach((item) => item && URL.revokeObjectURL(item.url));
+      setDownloads({});
       const baseReport = normalizedData();
       parseManualSequence(baseReport.cabecalho.manualSequence);
       const issuer = reportIssuers.find((item) => item.key === baseReport.cabecalho.emissor);
@@ -321,8 +348,8 @@ export default function ReportApp() {
       if (!navigator.onLine) {
         const now = new Date().toISOString();
         const storedReport = { ...baseReport, situacoes: baseReport.situacoes.map((situation) => ({ ...situation, fotos: situation.fotos.map((photo) => ({ ...photo, preview: '' })) })) };
-        await putQueue({ id: `engineering-${crypto.randomUUID()}`, type: 'engineering', createdAt: now, updatedAt: now, attempts: 0, payload: { report: storedReport, issuer, year: new Date().getFullYear() } });
-        await deleteDraft('engineering-active');
+        await reportStep(putQueue({ id: `engineering-${crypto.randomUUID()}`, type: 'engineering', createdAt: now, updatedAt: now, attempts: 0, payload: { report: storedReport, issuer, year: new Date().getFullYear() } }), 'guardar relatório offline', 15000);
+        await reportStep(deleteDraft('engineering-active'), 'finalização do rascunho', 10000);
         setQueuedOffline(true);
         setMessage({ type: 'success', text: 'Relatório guardado neste aparelho. A numeração escolhida ou automática, o DOCX e o PDF serão gerados quando a internet voltar.' });
         return;
@@ -334,22 +361,26 @@ export default function ReportApp() {
           fotos: situation.fotos.map((photo) => ({ id: photo.id, legenda: photo.legenda, nome: photo.file.name, tipo: photo.file.type, tamanho: photo.file.size })),
         })),
       };
+      if (!reservationKeyRef.current || reservationKeyRef.current.issuer !== issuer.key) reservationKeyRef.current = { id: crypto.randomUUID(), issuer: issuer.key };
       const reserveResponse = await contractFetch("/api/reports", {
         method: "POST",
+        signal: AbortSignal.timeout(45000),
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ issuerKey: issuer.key, issuerName: issuer.name, issuerRole: issuer.role, year: new Date().getFullYear(), manualSequence: baseReport.cabecalho.manualSequence, metadata: storageMetadata }),
+        body: JSON.stringify({ issuerKey: issuer.key, issuerName: issuer.name, issuerRole: issuer.role, year: new Date().getFullYear(), manualSequence: baseReport.cabecalho.manualSequence, requestId: reservationKeyRef.current.id, metadata: storageMetadata }),
       });
-      const reservation = await reserveResponse.json() as { id?: string; reportNumber?: string; error?: string };
+      const reservation = await reportStep(reserveResponse.json(), "reserva da numeração", 45000) as { id?: string; reportNumber?: string; error?: string };
       if (!reserveResponse.ok || !reservation.id || !reservation.reportNumber) throw new Error(reservation.error || "Não foi possível gerar a numeração automática.");
 
       const report = { ...baseReport, cabecalho: { ...baseReport.cabecalho, numeroContratada: reservation.reportNumber } };
       setData((current) => ({ ...current, cabecalho: { ...current.cabecalho, numeroContratada: reservation.reportNumber! } }));
-      const docx = await generateDocx(report);
+      setMessage({type: "info", text: "Gerando o arquivo DOCX…"});
+      const docx = await reportStep(generateDocx(report), "geração do DOCX");
       const docxDownload = { url: URL.createObjectURL(docx.blob), name: docx.filename };
       setDownloads({ docx: docxDownload });
       let pdfResult: Awaited<ReturnType<typeof generatePdf>> | null = null;
       try {
-        pdfResult = await generatePdf(report);
+        setMessage({type: "info", text: "Gerando o arquivo PDF…"});
+        pdfResult = await reportStep(generatePdf(report), "geração do PDF");
         setDownloads({ docx: docxDownload, pdf: { url: URL.createObjectURL(pdfResult.blob), name: pdfResult.filename } });
       } catch {
         pdfResult = null;
@@ -359,12 +390,14 @@ export default function ReportApp() {
       upload.append("metadata", JSON.stringify({ ...storageMetadata, cabecalho: report.cabecalho }));
       upload.append("docx", docx.blob, docx.filename);
       if (pdfResult) upload.append("pdf", pdfResult.blob, pdfResult.filename);
-      const uploadResponse = await contractFetch("/api/reports", { method: "PUT", body: upload });
+      setMessage({type: "info", text: "Salvando os arquivos no histórico…"});
+      const uploadResponse = await contractFetch("/api/reports", { method: "PUT", body: upload, signal: AbortSignal.timeout(60000) });
       if (!uploadResponse.ok) throw new Error("Os arquivos foram gerados, mas não foi possível salvá-los no histórico.");
-      await deleteDraft('engineering-active');
+      reservationKeyRef.current = null;
+      await reportStep(deleteDraft('engineering-active'), 'finalização do rascunho', 10000);
       setMessage({ type: "success", text: pdfResult ? `Relatório ${reservation.reportNumber} gerado e armazenado com DOCX e PDF.` : `Relatório ${reservation.reportNumber} gerado e armazenado em DOCX.` });
     } catch (error) {
-      setMessage({ type: "error", text: error instanceof Error ? error.message : "Não foi possível gerar o relatório." });
+      setMessage({ type: "error", text: error instanceof Error && error.name === "TimeoutError" ? "A conexão demorou demais. Seus dados continuam no formulário. Pode tentar novamente: o mesmo número reservado será reaproveitado." : error instanceof Error ? error.message : "Não foi possível gerar o relatório." });
     } finally {
       setGenerating(false);
     }
@@ -383,7 +416,7 @@ export default function ReportApp() {
         </div>
         <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a>
           <a href="/inspecoes">Indicadores</a>
-          <a className="active" href="/novo-relatorio">Novo relatório</a>
+          <a className="active" href="/nova-inspecao">Novo relatório</a>
           <a href="/relatorios">Banco de Relatórios</a>
         </nav>
         <div className="privacy-note"><span className="status-dot" /> {draftSaved ? 'Rascunho protegido no aparelho' : 'Processamento local e privado'}</div>
@@ -412,6 +445,7 @@ export default function ReportApp() {
 
         <section className="form-surface">
           <div className="mobile-progress"><span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} /></div>
+          {data === freshData && <div className="offline-draft-note"><strong>Novo relatório de engenharia</strong><p>Preencha uma nova inspeção. Nenhum rascunho anterior foi carregado.</p>{previousDraft && <button type="button" className="secondary-button" onClick={restorePreviousDraft}>Recuperar rascunho anterior</button>}{message?.type === 'error' && <p role="alert">{message.text}</p>}</div>}
           {draftSaved && !queuedOffline && <div className="offline-draft-note">✓ Preenchimento salvo automaticamente neste aparelho</div>}
 
           {activeStep === 0 && (
@@ -586,7 +620,7 @@ export default function ReportApp() {
                 <div><span>Revisão</span><strong>{data.cabecalho.revisao || "—"}</strong></div>
               </div>
               <div className="generation-note"><strong>Sobre os arquivos</strong><p>O DOCX é produzido a partir do modelo oficial e configurado para atualizar sumário e paginação ao abrir no Word. O PDF é montado no navegador e pode apresentar pequenas diferenças de paginação.</p></div>
-              {message && <div className={`message ${message.type}`} role="status">{message.text}</div>}
+              {message && <div className={`message ${message.type}`} role={message.type === "error" ? "alert" : "status"} aria-live="polite">{message.text}</div>}
               <button type="button" className="generate-button" disabled={generating || queuedOffline} onClick={generate}>{generating ? "Gerando relatório…" : syncedOffline ? "Relatório sincronizado" : queuedOffline ? "Aguardando sincronização" : "Gerar ou guardar relatório"}</button>
               {(downloads.docx || downloads.pdf) && <div className="download-row">
                 {downloads.docx && <a className="download-button" href={downloads.docx.url} download={downloads.docx.name}>Baixar DOCX</a>}

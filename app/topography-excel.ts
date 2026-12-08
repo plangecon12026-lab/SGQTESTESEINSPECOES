@@ -1,3 +1,4 @@
+import {topographyCriteria,topographyChecks,topographyStatus} from './topography-criteria';
 import JSZip from 'jszip';
 import type { FormData } from './sgq-model';
 
@@ -36,7 +37,7 @@ export async function generateTopographyExcel(template:Uint8Array,d:FormData,num
   I34:d.result==='Aprovado'?'( X ) APROVADO':'(   ) APROVADO',
   T34:d.result==='Reprovado'?'( X ) REPROVADO':'(   ) REPROVADO',
   Y34:d.result==='Aprovado com ressalvas'?'( X ) APROVADO NOTA 1':'(   ) APROVADO NOTA 1',
-  Y36:'≤ 0,80 mm',B38:'NOTA 1: '+[number,'Tolerância deslocamento C: 3700 mm',d.notes,alignment.reference&&'Método: '+alignment.reference].filter(Boolean).join(' · '),
+  Y36:'≤ 0,40 mm',B38:'NOTA 1: '+[number,'Alinhamento ±3 mm; demais critérios na aba Tolerâncias',d.notes,alignment.reference&&'Método: '+alignment.reference].filter(Boolean).join(' · '),
   B40:d.common.inspector||'',I40:d.signatures['Fiscalização / cliente']||'',T40:d.signatures['Qualidade']||'',Y40:d.signatures['Engenharia']||'',
   B44:'DATA: '+displayDate(c.date),I44:'DATA: '+displayDate(c.date),T44:'DATA: '+displayDate(c.date),Y44:'DATA: '+displayDate(c.date),
  };
@@ -70,6 +71,28 @@ export async function generateTopographyExcel(template:Uint8Array,d:FormData,num
  for(const [key,value] of Object.entries(labels))drawing=drawing.replaceAll('{{'+key+'}}',escapeXml(value));
  if(drawing.includes('{{'))throw new Error('O croqui do modelo não foi preenchido por completo.');
  zip.file('xl/drawings/drawing1.xml',drawing);
+ const criteriaRows:string[][]=[
+  [number+' · Rev. '+revision,'PRO-024012 Rev. 06 · 5.8.3','',''],
+  ['Tolerâncias salvo indicação contrária','','',''],
+  ['Critério','Limite','Unidade',''],
+  ...topographyCriteria.map(c=>[c.label,c.display,c.unit,'']),
+  ['C = 3700 mm é distância geométrica; não é tolerância.','','',''],
+  ['Verificação','Valor medido','Limite','Situação'],
+  ...topographyChecks(d).map(c=>[c.label,c.value===null?'—':String(Number(c.value.toFixed(6))).replace('.',',')+' '+c.unit,c.display,topographyStatus(c.ok)]),
+  ['Torção angular: medição em graus; leituras lineares em mm não são graus.','','',''],
+  ['Figura 5: deslocamento de referência = 0,00523 × d1.','','',''],
+  ['Desnível: limite estrito < 2,0 mm conforme tabela 5.8.3.','','',''],
+  ['Nivelamento: N1 − N2; esquadro: ESQ 01 − ESQ 02 (mesma referência).','','',''],
+  ['Método: '+(alignment.reference||'Não informado'),'','',''],
+ ];
+ const rowsXml=criteriaRows.map((row,i)=>'<row r="'+(i+1)+'" ht="32" customHeight="1">'+row.map((value,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t xml:space="preserve">'+escapeXml(value)+'</t></is></c>').join('')+'</row>').join('');
+ zip.file('xl/worksheets/sheet2.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols><col min="1" max="1" width="100" customWidth="1"/><col min="2" max="2" width="38" customWidth="1"/><col min="3" max="3" width="18" customWidth="1"/><col min="4" max="4" width="28" customWidth="1"/></cols><sheetData>'+rowsXml+'</sheetData><pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>');
+ const workbook=await zip.file('xl/workbook.xml')!.async('string');
+ zip.file('xl/workbook.xml',workbook.replace('</sheets>','<sheet name="Tolerâncias" sheetId="6" r:id="rIdTopoCriteria"/></sheets>').replace('</definedNames>','<definedName name="_xlnm.Print_Area" localSheetId="1">Tolerâncias!$A$1:$D$'+criteriaRows.length+'</definedName></definedNames>'));
+ const rels=await zip.file('xl/_rels/workbook.xml.rels')!.async('string');
+ zip.file('xl/_rels/workbook.xml.rels',rels.replace('</Relationships>','<Relationship Id="rIdTopoCriteria" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>'));
+ const types=await zip.file('[Content_Types].xml')!.async('string');
+ zip.file('[Content_Types].xml',types.replace('</Types>','<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'));
  return zip.generateAsync({type:'blob',compression:'DEFLATE'});
 }
 export async function downloadTopographyExcel(d:FormData,number:string,revision:number){

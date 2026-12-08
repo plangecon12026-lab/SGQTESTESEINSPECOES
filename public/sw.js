@@ -1,7 +1,8 @@
-const CACHE_NAME = 'sgq-pwa-v18-vercel';
+const CACHE_NAME = 'sgq-pwa-v19-vercel';
 const APP_SHELL = [
   '/',
   '/novo-relatorio',
+  '/nova-inspecao',
   '/inspecoes',
   '/cronograma',
   '/relatorios',
@@ -22,14 +23,14 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.allSettled(APP_SHELL.map(path => cache.add(new Request(path, {cache: 'reload'}))))));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('sgq-pwa-') && key !== CACHE_NAME).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -41,15 +42,16 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate') {
+  const routePayload = url.pathname.endsWith('.rsc') || url.searchParams.has('_rsc') || request.headers.get('RSC') === '1' || (request.headers.get('Accept') || '').includes('text/x-component');
+  if (request.mode === 'navigate' || routePayload) {
     event.respondWith(
-      fetch(request)
+      fetch(request, {cache: 'no-store'})
         .then(response => {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           return response;
         })
-        .catch(() => caches.match(request).then(cached => cached || caches.match('/')))
+        .catch(() => caches.match(request).then(cached => cached || (routePayload ? Response.error() : caches.match('/'))))
     );
     return;
   }

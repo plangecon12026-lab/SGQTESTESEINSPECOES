@@ -17,7 +17,7 @@ export default function PlatformShell({ children, current, owner = false }: { ch
         <a href="/?tipo=historico#historico"><span className="sgq-icon">▤</span>Histórico unificado</a>
         <div className="sgq-nav-label">TIPOS DE INSPEÇÃO</div>
         {kinds.map((kind) => <a href={`/?tipo=${kind.id}`} key={kind.id}><span className="sgq-icon">{kind.icon}</span>{kind.short}</a>)}
-        <a className={current === "engineering" ? "active" : ""} href="/novo-relatorio"><span className="sgq-icon">◈</span>Inspeção de engenharia</a>
+        <a className={current === "engineering" ? "active" : ""} href="/nova-inspecao"><span className="sgq-icon">◈</span>Inspeção de engenharia</a>
         <div className="sgq-nav-label">GESTÃO</div>
         <a className={current === "schedule" ? "active" : ""} href="/cronograma"><span className="sgq-icon">▦</span>Cronograma de testes</a>
         <a className={current === "welders" ? "active" : ""} href="/soldadores"><span className="sgq-icon">♟</span>Qualificação de soldadores</a>

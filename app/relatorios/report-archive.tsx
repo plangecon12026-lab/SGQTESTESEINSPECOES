@@ -118,13 +118,13 @@ export default function ReportArchive() {
     <header className="topbar">
       <div className="brand-mark" aria-hidden="true">RI</div>
       <div className="brand-copy"><strong>Relatório de Inspeção</strong><span>Engenharia & Qualidade</span></div>
-      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a><a href="/inspecoes">Indicadores</a><a href="/novo-relatorio">Novo relatório</a><a className="active" href="/relatorios">Banco de Relatórios</a></nav>
+      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a><a href="/inspecoes">Indicadores</a><a href="/nova-inspecao">Novo relatório</a><a className="active" href="/relatorios">Banco de Relatórios</a></nav>
       <div className="privacy-note"><span className="status-dot" /> Arquivo técnico protegido</div>
     </header>
     <section className="archive-page">
       <div className="archive-page-header">
         <div><span>GESTÃO DE DADOS</span><h1>Banco de Relatórios</h1><p>Indicadores, estratificações e histórico das inspeções emitidas.</p></div>
-        <div className="archive-page-actions"><button type="button" className="secondary-button" onClick={() => void loadReports()}>Atualizar lista</button><a className="primary-button" href="/novo-relatorio">+ Novo relatório</a></div>
+        <div className="archive-page-actions"><button type="button" className="secondary-button" onClick={() => void loadReports()}>Atualizar lista</button><a className="primary-button" href="/nova-inspecao">+ Novo relatório</a></div>
       </div>
       <div className="kpi-grid">
         <article><span>Relatórios emitidos</span><strong>{reports.length}</strong><small>Total armazenado</small></article>
