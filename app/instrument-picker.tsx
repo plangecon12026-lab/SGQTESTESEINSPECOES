@@ -1,0 +1,15 @@
+'use client';
+import {useCallback,useEffect,useState} from 'react';
+import {contractFetch,contractURL} from './contract-client';
+import {eligibleInstrument,instrumentSnapshot,todayISO,type Instrument} from './instrument-model';
+export function useInstrumentCatalog(){
+ const [instruments,setInstruments]=useState<Instrument[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState('');
+ const refresh=useCallback(async()=>{setLoading(true);try{const r=await contractFetch('/api/instruments?options=1',{cache:'no-store'}),p=await r.json();if(!r.ok)throw Error(p.error);setInstruments(p.instruments);setError('');}catch{setError('Lista indisponível. Atualize quando estiver conectado ou preencha manualmente.')}finally{setLoading(false)}},[]);
+ useEffect(()=>{void refresh();const focus=()=>{void refresh()};window.addEventListener('focus',focus);window.addEventListener('online',focus);return()=>{window.removeEventListener('focus',focus);window.removeEventListener('online',focus)}},[refresh]);
+ return {instruments,loading,error,refresh};
+}
+export default function InstrumentPicker({row,date,onChange,catalog}:{row:Record<string,string>;date:string;onChange:(row:Record<string,string>)=>void;catalog:ReturnType<typeof useInstrumentCatalog>}){
+ const when=date||todayISO(),options=catalog.instruments.filter(r=>eligibleInstrument(r,when));
+ const selected=options.find(r=>r.id===row.instrumentId);
+ return <div className="sgq-instrument-picker"><label className="sgq-field"><span>Selecionar instrumento cadastrado</span><select value={row.instrumentId||''} disabled={catalog.loading} onChange={e=>{const item=options.find(r=>r.id===e.target.value);onChange(item?{...row,...instrumentSnapshot(item)}:{...row,instrumentId:''})}}><option value="">Preenchimento manual / registro histórico</option>{row.instrumentId&&!selected&&<option value={row.instrumentId}>{row.serial} · {row.name} · dados preservados do relatório</option>}{options.map(item=><option key={item.id} value={item.id}>{item.tag} · {item.name}{item.model?` / ${item.model}`:''} · validade {item.valid_until.split('-').reverse().join('/')}</option>)}</select><small>{catalog.loading?'Atualizando cadastro…':catalog.error||`${options.length} instrumento(s) ativo(s) com calibração válida na data da inspeção.`}</small></label><div className="sgq-instrument-tools"><button type="button" className="sgq-add" disabled={catalog.loading} onClick={()=>void catalog.refresh()}>↻ Atualizar lista</button><a href={contractURL('/instrumentos')} target="_blank" rel="noopener noreferrer">Gerenciar instrumentos ↗</a></div>{row.instrumentId&&<small>Os campos abaixo guardam os dados selecionados. Para trocar a calibração, selecione novamente o instrumento. Para digitar, escolha preenchimento manual.</small>}{row.instrumentId&&(row.validity<when||(row.calibratedOn&&row.calibratedOn>when))&&<div className="sgq-inline-warning">A calibração selecionada não abrange a data da inspeção. Confira o instrumento e o certificado.</div>}</div>
+}

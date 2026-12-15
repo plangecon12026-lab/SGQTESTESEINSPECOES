@@ -79,7 +79,7 @@ export async function managementApiGuard(): Promise<Response | null> {
 
 export async function ownerApiGuard(): Promise<Response | null> {
   if ((await managementIdentity())?.owner) return null;
-  return Response.json({ error: 'Somente o responsável pelo SGQ pode liberar acessos.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ error: 'Somente o responsável pelo QIST pode liberar acessos.' }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
 }
 
 /** Páginas de campo: exigem login, salvo se SGQ_CAMPO_PUBLICO=true. */

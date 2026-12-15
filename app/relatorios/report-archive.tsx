@@ -118,7 +118,7 @@ export default function ReportArchive() {
     <header className="topbar">
       <div className="brand-mark" aria-hidden="true">RI</div>
       <div className="brand-copy"><strong>Relatório de Inspeção</strong><span>Engenharia & Qualidade</span></div>
-      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a><a href="/inspecoes">Indicadores</a><a href="/nova-inspecao">Novo relatório</a><a className="active" href="/relatorios">Banco de Relatórios</a></nav>
+      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">QIST</a><a href="/inspecoes">Indicadores</a><a href="/nova-inspecao">Novo relatório</a><a className="active" href="/relatorios">Banco de Relatórios</a></nav>
       <div className="privacy-note"><span className="status-dot" /> Arquivo técnico protegido</div>
     </header>
     <section className="archive-page">

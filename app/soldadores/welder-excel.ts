@@ -22,7 +22,7 @@ function makeSheet(sheet:Sheet,index:number,now:string){
   const last=col(sheet.columns.length),lastRow=4+sheet.rows.length;
   const rows=[
     '<row r="1" ht="37" customHeight="1"><c r="A1" s="1" t="inlineStr"><is><t>'+x(sheet.title)+'</t></is></c></row>',
-    '<row r="2" ht="28" customHeight="1"><c r="A2" s="2" t="inlineStr"><is><t>'+x('SGQ | Testes e Inspeções • Extraído em '+dateTime(new Date().toISOString())+' • Dados para conferência documental')+'</t></is></c></row>',
+    '<row r="2" ht="28" customHeight="1"><c r="A2" s="2" t="inlineStr"><is><t>'+x('QIST | Testes e Inspeções • Extraído em '+dateTime(new Date().toISOString())+' • Dados para conferência documental')+'</t></is></c></row>',
     '<row r="3" ht="9" customHeight="1"/>',
     '<row r="4" ht="32" customHeight="1">'+sheet.columns.map((h,j)=>'<c r="'+col(j+1)+'4" s="3" t="inlineStr"><is><t>'+x(h)+'</t></is></c>').join('')+'</row>',
     ...sheet.rows.map((row,i)=>'<row r="'+(i+5)+'" ht="29" customHeight="1">'+row.map((raw,j)=>{const c=typeof raw==='object'?raw:cell(raw);const addr=col(j+1)+(i+5);return typeof c.value==='number'?'<c r="'+addr+'" s="'+(c.style??4)+'"><v>'+c.value+'</v></c>':'<c r="'+addr+'" s="'+(c.style??4)+'" t="inlineStr"><is><t xml:space="preserve">'+x(c.value)+'</t></is></c>'}).join('')+'</row>')
@@ -54,7 +54,7 @@ export async function generateWelderWorkbook(data:Data){
 export async function downloadWelderWorkbook(data:Data){
   const blob=await generateWelderWorkbook(data);
   const url=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=url;link.download='SGQ-Farol-Soldadores-'+today()+'.xlsx';
+  link.href=url;link.download='QIST-Farol-Soldadores-'+today()+'.xlsx';
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
 }

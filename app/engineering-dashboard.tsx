@@ -12,6 +12,7 @@ type OccurrenceRow = { id: string; report_id: string; situation_id: string; clas
 const hoursLabel = (hours: number) => `${hours.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`;
 
 export default function EngineeringDashboard() {
+  const [rncRecords,setRncRecords]=useState<Array<{id:string;number:string;result:string;equipment:string;inspector:string}>>([]);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [occurrences, setOccurrences] = useState<OccurrenceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,9 +22,11 @@ export default function EngineeringDashboard() {
 
   useEffect(() => {
     Promise.all([
+      contractFetch("/api/sgq", {cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Não foi possível carregar as RNCs.");return r.json();}),
       contractFetch("/api/reports", { cache: "no-store" }).then((response) => { if (!response.ok) throw new Error('Não foi possível carregar os relatórios.'); return response.json(); }),
       contractFetch("/api/occurrences", { cache: "no-store" }).then((response) => { if (!response.ok) throw new Error('Não foi possível carregar as ocorrências.'); return response.json(); }),
-    ]).then(([reportPayload, occurrencePayload]: [{ reports?: ReportRow[] }, { occurrences?: OccurrenceRow[] }]) => {
+    ]).then(([sgqPayload,reportPayload, occurrencePayload]) => {
+      setRncRecords((sgqPayload.records??[]).filter((r:{kind:string})=>r.kind==='rnc'));
       setReports(reportPayload.reports ?? []);
       setOccurrences(occurrencePayload.occurrences ?? []);
     }).catch((error) => setLoadError(error instanceof Error ? error.message : 'Não foi possível carregar os indicadores.')).finally(() => setLoading(false));
@@ -95,7 +98,7 @@ export default function EngineeringDashboard() {
     <header className="topbar">
       <div className="brand-mark" aria-hidden="true">RI</div>
       <div className="brand-copy"><strong>Relatório de Inspeção</strong><span>Engenharia & Qualidade</span></div>
-      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a><a className="active" href="/inspecoes">Indicadores</a><a href="/nova-inspecao">Novo relatório</a><a href="/relatorios">Banco de Relatórios</a></nav>
+      <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">QIST</a><a className="active" href="/inspecoes">Indicadores</a><a href="/nova-inspecao">Novo relatório</a><a href="/relatorios">Banco de Relatórios</a></nav>
       <div className="privacy-note"><span className="status-dot" /> Base sincronizada e protegida</div>
     </header>
 
@@ -117,6 +120,7 @@ export default function EngineeringDashboard() {
           <article className="kpi-cyan"><i>◷</i><div><span>Horas de retrabalho</span><strong>{data.reworkHours.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h</strong><small>{data.reworkSituations} ocorrências</small></div></article>
           <article className="kpi-red"><i>△</i><div><span>Ocorrências críticas</span><strong>{data.criticality.Crítica}</strong><small>{data.criticality.Alta} de criticidade alta</small></div></article>
         </div>
+        <section className="dashboard-card"><h2>Banco de não conformidades</h2><p>RNCs cadastradas e importadas neste contrato. Este quadro é separado das classificações dos relatórios de engenharia acima.</p><div className="dashboard-kpis">{['Todas','Aberta','Em correção','Aguardando verificação','Encerrada','Não informada','Outras situações'].map(status=><article key={status}><div><span>{status}</span><strong>{rncRecords.filter(r=>(status==='Todas'||r.result===status||(status==='Outras situações'&&!['Aberta','Em correção','Aguardando verificação','Encerrada','Não informada'].includes(r.result)))&&[r.number,r.equipment,r.inspector].some(v=>v.toLowerCase().includes(query.toLowerCase()))).length}</strong></div></article>)}</div><a href="/?tipo=rnc">Consultar e importar RNCs</a></section>
         <section className="executive-strip">
           <div className="executive-score"><span>ÍNDICE DE ENCERRAMENTO</span><strong>{occurrences.length ? Math.round((lifecycle.closed / occurrences.length) * 100) : 0}%</strong><small>{lifecycle.closed} de {occurrences.length} classificações encerradas</small></div>
           <div className="executive-progress" aria-label="Progresso de encerramento"><i style={{ width: `${occurrences.length ? (lifecycle.closed / occurrences.length) * 100 : 0}%` }} /></div>

@@ -8,7 +8,7 @@ for (const name of readdirSync('supabase/migrations').filter(n => n.endsWith('.s
   if (done.has(name)) continue;
   await sql.begin(async tx => {
     await tx.unsafe(readFileSync('supabase/migrations/' + name, 'utf8'));
-    await tx`insert into sgq_schema_migrations (name) values (${name})`;
+    await tx`insert into sgq_schema_migrations (name) values (${name}) on conflict do nothing`;
   });
   console.log('aplicada:', name);
 }

@@ -1,0 +1,71 @@
+:root {
+  --cobalt:#0848B8;
+  --navy:#082858;
+  --electric:#0878F8;
+  --cyan:#00CFFF;
+  --lime:#8CFF00;
+  --emerald:#008F45;
+  --silver:#C8D8E8;
+  --ice:#F8F8F8;
+  --line:var(--silver);
+}
+body,.sgq-app,.plangecon-report {background:var(--ice);color:var(--navy)}
+.sgq-app {--sgq-line:var(--silver)}
+.sgq-migration-notice {
+  background:linear-gradient(110deg,var(--navy),#073476 65%,var(--cobalt));
+  color:white;border-bottom:3px solid var(--cyan);padding:18px max(24px,7vw);
+}
+.sgq-migration-label {color:var(--cyan)}
+.sgq-migration-copy h2 {color:white;font-size:clamp(19px,1.8vw,26px)}
+.sgq-migration-copy p {color:#edf6ff}
+.sgq-migration-link,.sgq-button.sgq-button-yellow {
+  background:var(--lime);color:var(--navy);border-color:var(--lime)
+}
+.sgq-migration-link small {color:var(--navy)}
+.sgq-migration-link:hover,.sgq-button.sgq-button-yellow:hover {background:#adff4a;border-color:#adff4a;color:var(--navy)}
+.contract-landing {background:radial-gradient(ellipse at top right,#d9edff,transparent 55%),var(--ice)}
+.contract-landing>header {border-color:var(--silver)}
+.contract-landing>header>a {display:flex;align-items:center;gap:12px;color:var(--navy)}
+.contract-landing>header b {font:bold italic 38px/1 Arial,sans-serif;letter-spacing:-2px;margin:0;color:var(--cobalt)}
+.contract-landing>header small {font:italic 600 14px/1.15 "Segoe UI",sans-serif;letter-spacing:0;border-left:1px solid var(--silver);padding-left:12px}
+.contract-landing>header>span,.contract-intro .sgq-eyebrow {color:var(--cobalt);font-weight:700;letter-spacing:1.5px;font-size:11px}
+.contract-intro {padding:clamp(32px,5vh,58px) 0 28px}
+.contract-intro em {color:var(--cobalt)}
+.contract-card {border-color:var(--silver);box-shadow:0 6px 22px #08285808}
+.contract-card:hover {border-color:var(--electric)}
+.contract-card-top>span {font-size:10px}
+.contract-card p,.contract-card>footer {font-size:14px}
+.contract-card>footer b {color:var(--navy)}
+.contract-context-bar {background:var(--navy);color:white;border-bottom:2px solid var(--cyan)}
+.contract-context-bar a {color:var(--lime)}
+.sgq-sidebar {background:linear-gradient(155deg,#09397c,var(--navy) 45%,#051d42)}
+.sgq-brand p {font:bold italic 26px/1 Arial,sans-serif;letter-spacing:-1px;color:white}
+.sgq-brand p small {font:500 12px/1.3 "Segoe UI",sans-serif;letter-spacing:.2px;color:var(--silver)}
+.sgq-sidebar nav .active {color:var(--navy)!important;background:var(--lime)!important}
+.sgq-sidebar nav button:hover:not(.active),.sgq-sidebar nav a:hover:not(.active) {color:white;background:#0848b8}
+.sgq-command-banner {background:radial-gradient(circle at 85% 10%,#0878f880,transparent 45%),linear-gradient(115deg,var(--navy),var(--cobalt));border-color:var(--cobalt)}
+.sgq-command-copy em {color:var(--cyan)}
+.sgq-quality-seal img {filter:drop-shadow(0 8px 14px #04173c66)}
+.sgq-button:not(.secondary):not(.sgq-button-yellow) {background:linear-gradient(125deg,#0862d0,var(--cobalt));border-color:var(--cobalt);color:white}
+.sgq-button:not(.secondary):not(.sgq-button-yellow):hover {background:var(--navy);border-color:var(--electric)}
+.sgq-badge.green,.sgq-result-options .selected.green {color:#006633;background:#e6faee;border-color:var(--emerald)}
+.sgq-footer,.sgq-type-top small,.sgq-field input::placeholder,.sgq-field textarea::placeholder {color:#536a85}
+.contract-landing :focus-visible,.sgq-app :focus-visible {outline:3px solid var(--electric);outline-offset:3px}
+@media(max-width:760px){
+ .sgq-migration-notice{padding:16px 18px}
+ .contract-landing>header img {width:52px;height:52px}
+ .contract-landing>header b {font-size:30px}
+ .contract-landing>header small {font-size:12px;padding-left:9px}
+ .contract-landing>header>a {gap:8px}
+ .sgq-header-mark {display:flex;flex-shrink:0}
+ .sgq-header-mark img {width:30px;height:30px}
+}
+@media(max-width:350px){.contract-landing>header small{display:none}}
+img[src^="/icons/qist-q-"] { border-radius: 25%; }
+
+.sgq-footer,.contract-landing-footer {flex-wrap:wrap;align-items:center;gap:10px}
+.qist-module-footer {margin:0 4%;padding:20px 0;border-top:1px solid var(--silver)}
+.qist-credit {color:#536a85;font:400 14px/1.5 "Segoe UI",Arial,sans-serif}
+.qist-credit strong {color:var(--cobalt);font-weight:650;white-space:nowrap}
+@media(max-width:760px){.qist-module-footer{padding-bottom:calc(90px + env(safe-area-inset-bottom))}}
+@media print{.qist-credit{display:none}}

@@ -36,6 +36,15 @@ const localBucket = {
       return { body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, httpMetadata: { contentType: type || undefined } }; }
     catch { return null; }
   },
+  async stat(key: string): Promise<{ size: number } | null> {
+    const fs = await import('node:fs/promises');
+    try { return { size: (await fs.stat(await localPath(key))).size }; } catch { return null; }
+  },
+  async signedUpload(): Promise<null> { return null; },
+  async delete(keys: string | string[]) {
+    const fs = await import('node:fs/promises');
+    for (const key of Array.isArray(keys) ? keys : [keys]) { const file = await localPath(key); await fs.rm(file, { force: true }); await fs.rm(file + '.type', { force: true }); }
+  },
 };
 
 const supabaseBucket = {
@@ -52,6 +61,23 @@ const supabaseBucket = {
       throw error;
     }
     return { body: await data.arrayBuffer(), httpMetadata: { contentType: data.type || undefined } };
+  },
+  async stat(key: string): Promise<{ size: number } | null> {
+    const slash = key.lastIndexOf('/'), dir = slash < 0 ? '' : key.slice(0, slash), name = key.slice(slash + 1);
+    const { data, error } = await storage().list(dir, { search: name, limit: 100 });
+    if (error) throw error;
+    const hit = data?.find(o => o.name === name);
+    return hit ? { size: Number((hit.metadata as { size?: number } | null)?.size ?? -1) } : null;
+  },
+  /** URL assinada para o navegador enviar um arquivo direto ao Storage (sem o limite de corpo das funções). */
+  async signedUpload(key: string): Promise<{ url: string } | null> {
+    const { data, error } = await storage().createSignedUploadUrl(key, { upsert: false });
+    if (error) throw error;
+    return { url: data.signedUrl };
+  },
+  async delete(keys: string | string[]) {
+    const { error } = await storage().remove(Array.isArray(keys) ? keys : [keys]);
+    if (error) throw error;
   },
 };
 

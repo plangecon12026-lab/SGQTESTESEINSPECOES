@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sgq-pwa-v19-vercel';
+const CACHE_NAME = 'sgq-pwa-v38-vercel';
 const APP_SHELL = [
   '/',
   '/novo-relatorio',
@@ -19,7 +19,12 @@ const APP_SHELL = [
   '/logo-2.png',
   '/icons/sgq-192.png',
   '/icons/sgq-512.png',
-  '/icons/sgq-maskable-512.png'
+  '/icons/sgq-maskable-512.png',
+  '/icons/qist-q-64.png',
+  '/icons/qist-q-180.png',
+  '/icons/qist-q-192.png',
+  '/icons/qist-q-512.png',
+  '/icons/qist-q-maskable-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -40,7 +45,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || (url.pathname.startsWith('/api/') || url.pathname.startsWith('/gestao/ram'))) return;
 
   const routePayload = url.pathname.endsWith('.rsc') || url.searchParams.has('_rsc') || request.headers.get('RSC') === '1' || (request.headers.get('Accept') || '').includes('text/x-component');
   if (request.mode === 'navigate' || routePayload) {

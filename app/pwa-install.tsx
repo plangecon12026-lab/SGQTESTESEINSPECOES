@@ -104,7 +104,7 @@ export default function PWAInstall() {
   const canInstall = !installed && (Boolean(installPrompt) || isIOS);
 
   return <>
-    {updateAvailable && <button type="button" className="pwa-update-button" onClick={() => window.location.reload()}>Nova versão do SGQ disponível · toque para atualizar</button>}
+    {updateAvailable && <button type="button" className="pwa-update-button" onClick={() => window.location.reload()}>Nova versão do QIST disponível · toque para atualizar</button>}
     {!online && <div className="pwa-offline" role="status">
       <span>Sem internet</span>
       <p>Continue preenchendo normalmente. O aplicativo guardará tudo neste aparelho.</p>
@@ -114,16 +114,16 @@ export default function PWAInstall() {
       <b>{syncing ? 'Sincronizando…' : pending ? `${pending} pendente(s) de envio` : syncMessage}</b>
       {pending > 0 && <small>{syncError || (online ? 'Toque para tentar novamente' : 'O envio recomeça quando a internet voltar')}</small>}
     </button>}
-    {canInstall && <button className="pwa-install-button" onClick={install} aria-label="Instalar aplicativo SGQ">
-      <img src="/icons/sgq-192.png" alt="" />
-      <span><b>Instalar SGQ</b><small>Adicionar ao celular</small></span>
+    {canInstall && <button className="pwa-install-button" onClick={install} aria-label="Instalar aplicativo QIST">
+      <img src="/icons/qist-q-192.png" alt="" />
+      <span><b>Instalar QIST</b><small>Adicionar ao celular</small></span>
       <strong>↓</strong>
     </button>}
     {showIOSHelp && <div className="pwa-guide-backdrop" role="presentation" onClick={() => setShowIOSHelp(false)}>
       <section className="pwa-guide" role="dialog" aria-modal="true" aria-labelledby="pwa-guide-title" onClick={event => event.stopPropagation()}>
         <button className="pwa-guide-close" onClick={() => setShowIOSHelp(false)} aria-label="Fechar">×</button>
-        <img src="/icons/sgq-192.png" alt="Mascote SGQ" />
-        <h2 id="pwa-guide-title">Instalar SGQ no iPhone</h2>
+        <img src="/icons/qist-q-192.png" alt="Ícone QIST" />
+        <h2 id="pwa-guide-title">Instalar QIST no iPhone</h2>
         <ol>
           <li>Abra este site pelo <b>Safari</b>.</li>
           <li>Toque em <b>Compartilhar</b> <span aria-hidden="true">▱↑</span>.</li>

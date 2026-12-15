@@ -414,7 +414,7 @@ export default function ReportApp() {
           <strong>Relatório de Inspeção</strong>
           <span>Engenharia & Qualidade</span>
         </div>
-        <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">SGQ</a>
+        <nav className="main-tabs" aria-label="Áreas do sistema"><a href="/">QIST</a>
           <a href="/inspecoes">Indicadores</a>
           <a className="active" href="/nova-inspecao">Novo relatório</a>
           <a href="/relatorios">Banco de Relatórios</a>

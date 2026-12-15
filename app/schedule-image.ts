@@ -46,6 +46,6 @@ export async function createScheduleImage({plans,start,end,today,scope}:Input): 
   y+=38;write('Próximos passos',62,y,28,colors.ink,700);y+=25;
   if(!actions.length){rect(62,y,1476,70,colors.pale,9);write('Nenhuma ação pendente no filtro selecionado.',82,y+43,19,colors.muted);y+=70}
   else for(const p of actions){rect(62,y,1476,68,colors.pale,9);rect(62,y,7,68,toneColor(tone(p,today)),4);write(p.test,84,y+26,18,colors.ink,700,345);write(`${p.project_name} · ${p.area||'Local a definir'} · ${p.progress}%`,84,y+51,14,colors.muted,400,345);wrap(p.next_step||'Definir próximo passo com a equipe.',465,y+27,750,21,2,17,colors.ink);write(p.end_date?formatDate(p.end_date):'Sem data',1320,y+40,15,toneColor(tone(p,today)),700,185);y+=76}
-  y+=18;ctx.strokeStyle=colors.line;ctx.beginPath();ctx.moveTo(62,y);ctx.lineTo(1538,y);ctx.stroke();write('Fonte: SGQ · Cronograma de inspeções e testes',62,y+36,15,colors.muted);write(`${gantt.length} de ${relevant.length} faixas no período · ${actions.length} próximos passos exibidos`,960,y+36,15,colors.muted,400,570);
+  y+=18;ctx.strokeStyle=colors.line;ctx.beginPath();ctx.moveTo(62,y);ctx.lineTo(1538,y);ctx.stroke();write('Fonte: QIST · Cronograma de inspeções e testes',62,y+36,15,colors.muted);write(`${gantt.length} de ${relevant.length} faixas no período · ${actions.length} próximos passos exibidos`,960,y+36,15,colors.muted,400,570);
   return await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Não foi possível salvar a imagem.')),'image/png'));
 }
